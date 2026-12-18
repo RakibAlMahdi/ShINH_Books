@@ -91,13 +91,17 @@ function details(b){
  (b.inh?'<a id="inh" target="_blank" rel="noopener" href="'+b.inh+'" class="'+([1,28,8].includes(b.id)||!b.file?'primary':'')+'">Read on INH ↗</a>':'')+
  (b.file?'<button id="read" class="primary">'+(state.pages[b.id]>1?'Resume p. '+state.pages[b.id]:'Read PDF')+'</button><a download="'+escapeText(b.title)+'.pdf" href="'+b.file+'">Download PDF</a>':'')+
  '<button id="fav">'+(fav?'Remove favorite':'☆ Add to favorites')+'</button>'+(b.local&&b.owned&&location.protocol!=='file:'?'<button id="attach">Add INH PDF</button>':'')+'</div>')
+ if(b.edition){
+ const actions=one('.actions');actions.prepend($('read'));$('inh')?.classList.remove('primary')
+ if($('attach'))$('attach').remove()
+ }
  if(!b.local){let btn=document.createElement('button');btn.textContent='Attach PDF';btn.onclick=()=>choose(b);one('.actions').append(btn)}
  if(b.inh)$('inh').onclick=()=>recent(b)
  if(b.file)$('read').onclick=()=>{if(location.protocol==='file:'){window.open(b.file,'_blank');return}readBook(b)}
  if($('attach'))$('attach').onclick=()=>choose(b)
  $('fav').onclick=()=>{state.fav=fav?state.fav.filter(i=>i!==b.id):[...state.fav,b.id];persist();render();details(b)}
 }
-$('help').onclick=()=>popup('Library help','<h2>Taking your books with you</h2><p>In Safari, use Share → Add to Home Screen. Open the installed app online, select Add books to import your ZIP and check Offline before traveling. Browser storage can be cleared. For a permanent copy, choose Download PDF and save it in Files.</p><p>Owned follows the purchases in your imported library ZIP. Covers from INH Editions identify titles. PDF editions may differ. Use Add INH PDF to attach a publisher file from your device. Imports and reading positions stay on this device.</p><p>The first tap plays startup. Use the speaker to mute sounds and Start → Shut down to hear shutdown.</p><a href="https://inheditions.com/library" target="_blank" rel="noopener">INH library ↗</a>')
+$('help').onclick=()=>popup('Library help','<h2>Taking your books with you</h2><p>In Safari, use Share → Add to Home Screen. Open the installed app online, select Add books to import your ZIP and check Offline before traveling. Browser storage can be cleared. For a permanent copy, choose Download PDF and save it in Files.</p><p>Owned follows the purchases in your imported library ZIP. For INH reading copies, use Contents, Aa Text and Notes. Notes are stored by local profile. Export them before changing devices. Covers from INH Editions identify titles. PDF editions may differ. Use Add INH PDF to attach a publisher file from your device. Imports and reading positions stay on this device.</p><p>The first tap plays startup. Use the speaker to mute sounds and Start → Shut down to hear shutdown.</p><a href="https://inheditions.com/library" target="_blank" rel="noopener">INH library ↗</a>')
 let pdfjs,doc,book,num,zoom,job,serial=0
 async function pdf(data){
  pdfjs??=await import('./pdf.mjs')
@@ -106,25 +110,26 @@ async function pdf(data){
 }
 async function readBook(b){
  try{
- $('box').close();book=b;recent(b);zoom=1;num=state.pages[b.id]||1
+ $('box').close();book=b;recent(b);resetStudy();zoom=1;num=state.pages[b.id]||1
  $('readTitle').textContent='Opening…';$('reader').showModal()
  $('download').href=b.file;$('download').download=b.title+'.pdf'
  const data=await (await fetch(b.file)).arrayBuffer()
  if(!$('reader').open||book!==b)return
  const opened=await pdf(data)
  if(book!==b||!$('reader').open){opened.destroy();return}
- doc=opened
+ doc=opened;setupStudy()
  $('readTitle').textContent=b.title;$('page').max=$('total').textContent=doc.numPages
  await paint()
  }catch(e){$('readTitle').textContent='Could not open this PDF. Try downloading it.';console.error(e)}
 }
 async function paint(){
  if(!doc)return
+ if(textMode)return drawText()
  const token=++serial
  job?.cancel()
  num=Math.max(1,Math.min(doc.numPages,Math.round(num)||1))
  $('prev').disabled=num===1;$('next').disabled=num===doc.numPages
- state.pages[book.id]=$('page').value=num;persist()
+ state.pages[book.id]=$('page').value=num;persist();syncContents()
  let page
  try{page=await doc.getPage(num)}catch(e){if(token!==serial)return;throw e}
  if(token!==serial)return
@@ -136,14 +141,15 @@ async function paint(){
  try{await job.promise}catch(e){if(e.name!=='RenderingCancelledException')throw e}
 }
 $('reader').onclose=()=>{serial++;job?.cancel();doc?.destroy().catch(()=>{});doc=job=book=null;one('canvas').width=1}
-$('prev').onclick=()=>{num--;paint()};$('next').onclick=()=>{num++;paint()}
+$('prev').onclick=()=>{if(textMode)return stepText(-1);num--;paint()};$('next').onclick=()=>{if(textMode)return stepText(1);num++;paint()}
 $('page').onchange=()=>{num=+$('page').value;paint()}
-$('more').onclick=()=>{zoom=Math.min(3,zoom+.25);paint()}
-$('less').onclick=()=>{zoom=Math.max(.5,zoom-.25);paint()}
-$('reader').onkeydown=e=>{if(e.target!==$('page')&&['ArrowRight','ArrowLeft'].includes(e.key))$(e.key==='ArrowRight'?'next':'prev').click()}
+$('more').onclick=()=>{if(textMode)return fontStep(1);zoom=Math.min(3,zoom+.25);paint()}
+$('less').onclick=()=>{if(textMode)return fontStep(-1);zoom=Math.max(.5,zoom-.25);paint()}
+$('reader').onkeydown=e=>{if(!e.target.closest('input,select,textarea')&&['ArrowRight','ArrowLeft'].includes(e.key))$(e.key==='ArrowRight'?'next':'prev').click()}
 let lastTerm=''
 $('find').onclick=async()=>{
  if(!doc)return
+ if(textMode)toggleText()
  const q=prompt('Find on the next matching page',lastTerm)
  if(!q)return
  lastTerm=q
@@ -191,7 +197,7 @@ $('files').onchange=async()=>{
  const canvas=document.createElement('canvas'),viewport=pg.getViewport({scale:242/pg.getViewport({scale:1}).width})
  canvas.width=viewport.width;canvas.height=viewport.height
  await pg.render({canvasContext:canvas.getContext('2d'),viewport}).promise
- const row={...link,id,blob,pages:d.numPages,title:link?.title||name.split('/').pop().replace(/\.pdf$/i,'').replaceAll('_',' '),source:'My uploads',note:link?'Attached locally · '+name:'',url:null,cover:link?.cover||canvas.toDataURL('image/jpeg',.86),size:blob.size}
+ const row={...link,edition:false,sections:null,id,blob,pages:d.numPages,title:link?.title||name.split('/').pop().replace(/\.pdf$/i,'').replaceAll('_',' '),source:'My uploads',note:link?'Attached locally · '+name:'',url:null,cover:link?.cover||canvas.toDataURL('image/jpeg',.86),size:blob.size}
  await d.destroy()
  const db=await database
  await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(row);tx.oncomplete=resolve;tx.onabort=reject})
@@ -212,13 +218,22 @@ $('files').onchange=async()=>{
    const data=files[item.file]
    if(item.file&&(!data||data.length!==item.size||fflate.strFromU8(data.slice(0,4))!=='%PDF'))throw Error('Missing or invalid PDF')
    const blob=data?new Blob([data],{type:'application/pdf'}):null
-   const row={order,id:item.id,title:item.title,category:String(item.category),owned:item.owned===true,cover:'covers/'+item.id+'.webp',inh:original?.inh,note:String(item.note||''),source:['ImranHosein.org','Internet Archive'].includes(item.source)?item.source:'My uploads',pages:Number(item.pages)||0,size:blob?.size,blob}
+   const row={order,id:item.id,title:item.title,category:String(item.category),owned:item.owned===true,cover:'covers/'+item.id+'.webp',inh:original?.inh,note:String(item.note||''),source:['INH Editions','ImranHosein.org','Internet Archive'].includes(item.source)?item.source:'My uploads',pages:Number(item.pages)||0,size:blob?.size,blob}
    if(typeof item.url==='string'&&/^https:\/\/(imranhosein\.org|archive\.org)\//.test(item.url))row.url=new URL(item.url).href
+   if(item.source==='INH Editions'&&Array.isArray(item.sections)&&blob){
+    row.edition=true
+    row.sections=item.sections.map(s=>({name:String(s.name),text:String(s.text),page:Math.max(1,Math.min(row.pages,Math.floor(s.page)||1))}))
+    if(!original?.edition)delete state.pages[item.id]
+   }
+   if(original?.edition&&!row.edition)continue
    rows.push(row)
   }
   const db=await database
   await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');for(const r of rows)tx.objectStore('files').put(r);tx.oncomplete=resolve;tx.onabort=reject})
-  rows.forEach(showLocal);catalog.sort((a,b)=>(a.order??100)-(b.order??100));count+=rows.filter(r=>r.blob).length
+  if(!studyPrefs.name&&typeof entries[0]?.profile==='string'&&entries[0].profile.length<=45){
+   studyPrefs.name=entries[0].profile.trim();prefs()
+  }
+  persist();rows.forEach(showLocal);catalog.sort((a,b)=>(a.order??100)-(b.order??100));count+=rows.filter(r=>r.blob).length
   continue
  }
  for(const name in files){await add(name,files[name]);delete files[name]}
