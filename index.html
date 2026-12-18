@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#158ddd">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<title>Imran N. Hosein • Personal Library</title><link rel="stylesheet" href="style.css">
+</head><body><svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="yellow" x2=".2" y2="1"><stop stop-color="#fffbd6"/><stop offset=".42" stop-color="#ffe274"/><stop offset="1" stop-color="#eca025"/></linearGradient>
+<linearGradient id="blue" x2=".2" y2="1"><stop stop-color="#dcfcff"/><stop offset=".45" stop-color="#31b9fa"/><stop offset=".55" stop-color="#0075d4"/><stop offset="1" stop-color="#0e3c95"/></linearGradient>
+<linearGradient id="paperGradient"><stop stop-color="#ccc"/><stop offset=".1" stop-color="white"/><stop offset=".5" stop-color="#dde6ee"/><stop offset=".56" stop-color="#aaa"/><stop offset="1" stop-color="white"/></linearGradient>
+<path id="book" d="M5 11L23 5L30 8V41L12 47L5 43Z" stroke="#15244e" stroke-width=".8"/>
+</defs>
+<symbol id="folder" viewBox="0 0 48 48"><path fill="url(#yellow)" stroke="#b37718" d="M3 39V6H20L25 11H43V40Z"/><path d="M6 35V14L42 12V35" fill="#fff" stroke="#999"/><path d="M3 40L9 18L47 16L42 40Z" fill="url(#yellow)" stroke="#b87c12"/><path fill="#fff" opacity=".5" d="M10 19L46 17L45 21L8 27Z"/></symbol>
+<symbol id="books" viewBox="0 0 48 48"><g transform="translate(16 -3)"><use href="#book" fill="#c53921"/><path d="M5 11L12 14L30 8L23 5Z" fill="#fff9d5"/></g><g transform="translate(8 -1)"><use href="#book" fill="#55ac19"/><path d="M5 11L12 14L30 8L23 5Z" fill="#fff9d5"/></g><use href="#book" fill="url(#blue)"/><path d="M5 11L12 14L30 8L23 5Z" fill="#fff9d5"/><path d="M12 14V46M20 14V44M28 14V42" stroke="#012145" opacity=".5"/><path d="M5 16l7 3m1-4l7 3m1-4l7 3M5 37l7 3m1-4l7 3m1-4l7 3" stroke="#ffde73" stroke-width="2"/></symbol>
+<symbol id="star" viewBox="0 0 48 48"><path d="M24 2L30 17L47 18L34 29L38 45L24 36L10 45L14 29L1 18L18 17Z" fill="url(#yellow)" stroke="#ae7113"/><path d="M24 4V25L12 42L15 28L4 19L19 18Z" fill="white" opacity=".42"/></symbol>
+<symbol id="globe" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="url(#blue)" stroke="#13568b"/><path d="M5 16L11 8L24 4L21 12L15 13L12 18L17 20L19 25L29 27L27 32L20 41L17 30L11 24ZM32 8L42 15L44 25L39 32L36 23L29 21L28 16L35 13" fill="#8eca32"/><ellipse cx="22" cy="14" rx="15" ry="9" fill="#fff" opacity=".34"/></symbol>
+<symbol id="clock" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="url(#blue)"/><circle cx="24" cy="24" r="17" fill="white"/><path d="M24 10V25L34 29" stroke="#105493" stroke-width="4" fill="none"/></symbol>
+<symbol id="down" viewBox="0 0 48 48"><path d="M16 3H32V23H44L24 44L4 23H16Z" fill="#80c637" stroke="#377808" stroke-width="2"/><path fill="white" opacity=".5" d="M18 5H30V14L18 20Z"/></symbol>
+<symbol id="open" viewBox="0 0 48 48"><path d="M1 10L24 16L47 10V41L24 46L1 41Z" fill="#0661a8"/><path d="M4 6Q18 4 24 11Q32 4 44 6V37Q32 35 24 42Q18 35 4 37Z" fill="url(#paperGradient)" stroke="#87643b"/><path d="M8 14L20 17M8 20L20 23M8 26L20 29M28 17L40 14M28 23L40 20M28 29L40 26" stroke="#909090" stroke-width="2"/></symbol>
+<symbol id="speaker" viewBox="0 0 48 48"><path fill="currentColor" d="M2 17H11L23 6V42L11 31H2Z"/><path d="M28 15Q36 24 28 33M34 8Q48 24 34 40" fill="none" stroke="currentColor" stroke-width="4"/></symbol>
+</svg>
+
+<div id="desktop"></div>
+<main id="win">
+<header><div id="brand"><i data-i="books"></i>Imran N. Hosein Library</div><div class="controls"><button id="min" title="Minimize">━</button><button id="max" title="Maximize">▢</button><button id="closeWin" title="Close">✕</button></div></header>
+<div id="nav"><button id="back" title="Back">➜</button><button id="forward" title="Forward">➜</button><button id="menu" title="Navigation">☰</button>
+<div class="field" id="crumb"><i data-i="folder"></i> <span>▸</span><button data-go="All books">Libraries</button><span>▸</span><b id="where"></b><button id="refresh" title="Refresh">⟳</button></div>
+<label class="field"><input type="search" id="query" placeholder="Search books" aria-label="Search books"><span>⚲</span></label></div>
+<section>
+<div class="bar"><select id="sort" aria-label="Sort books"><option value="">Sort by</option><option>Title A–Z</option><option>Title Z–A</option><option>Page count</option></select>
+<button id="add"><i data-i="folder"></i>Add books</button><button id="save"><i data-i="down"></i>Offline</button>
+<div class="spacer"></div><button id="grid" title="Cover view" class="active">▦</button><button id="list" title="List view">☷</button><button id="help" title="Help">?</button></div>
+<div id="inside"><aside></aside><article><div id="headline"><h1></h1><span id="count"></span></div><div id="shelf"></div></article></div>
+<footer><i data-i="books"></i><span id="summary"></span><span class="spacer"></span><span id="offline"></span></footer>
+</section></main>
+<div id="start" hidden></div>
+<div id="task"><button id="orb" title="Start"><svg viewBox="0 0 40 40"><path fill="#ff5024" d="M6 7Q14 3 21 7L18 19Q11 15 3 19Z"/><path fill="#92df0a" d="M23 8Q30 12 38 8L35 20Q27 24 20 20Z"/><path fill="#00beff" d="M3 21Q11 17 18 21L15 33Q8 29 0 33Z"/><path fill="#ffcf04" d="M20 22Q27 26 35 22L32 34Q24 38 17 34Z"/></svg></button>
+<button id="taskLib" title="Library"><i data-i="folder"></i></button><button id="taskFav" title="Favorites"><i data-i="star"></i></button><button id="taskRead" title="Recently opened"><i data-i="open"></i></button>
+<div class="spacer"></div><span id="bars">▂▄▆█</span><button id="sound" title="Mute sounds"><i data-i="speaker"></i></button><time></time><button id="show" title="Show desktop"></button></div>
+<dialog id="box"><header><b id="boxTitle"></b><button class="x" title="Close">✕</button></header><div id="content"></div></dialog>
+<dialog id="reader"><header><b id="readTitle"></b><button class="x" title="Close reader">✕</button></header><div class="bar"><button id="prev" title="Previous page">◀</button><input id="page" aria-label="Page" type="number" min="1"> / <span id="total"></span><button id="next" title="Next page">▶</button><button id="less" title="Zoom out">−</button><button id="more" title="Zoom in">+</button><button id="find" title="Find in book">Find</button><a id="download" download title="Download PDF"><i data-i="down"></i></a></div><div id="paper"><canvas></canvas></div></dialog>
+<input id="files" hidden type="file" accept=".pdf,.zip" multiple>
+<div id="power" hidden><i data-i="books"></i><h2>Imran N. Hosein Library</h2><button id="boot">Start library</button></div>
+<script src="data.js"></script><script src="zip.js"></script><script src="app.js"></script>
+</body></html>

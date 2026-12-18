@@ -1,0 +1,4 @@
+*.pdf
+*.zip
+library.json
+.DS_Store
