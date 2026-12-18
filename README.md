@@ -1,11 +1,11 @@
 # Imran N. Hosein Library
 
-An Aero-style web app for personal reading. Search the catalog, follow INH reader links, or choose **Add books** to import PDFs and ZIP archives. This repository includes the app, catalog illustrations and interface sounds. It contains no books, account credentials or personal purchase list.
+An Aero-style web app for personal reading. Search the catalog, follow INH reader links, or choose **Add books** to import PDFs and ZIP archives. This repository includes the app, catalog illustrations and interface sounds. The private collection is stored as authenticated AES-256-GCM ciphertext. The unlock key, account credentials, plaintext books and purchase list are excluded from the repository.
 
 ## On iPhone and iPad
 
 1. Open the HTTPS site in Safari. Use Share → Add to Home Screen.
-2. Open the installed app online. Select **Add books** and choose a library ZIP or PDF from Files.
+2. In the installed app, use **Start → Unlock library** with your private link. Opening the link in a regular browser saves the books in that browser. Anyone with the link can decrypt the collection. Keep it private. You can also use **Add books** for other PDFs.
 3. Check the **Offline** folder. Test one PDF in airplane mode before travelling.
 
 Imports use IndexedDB in the current browser. No upload or synchronization service is included. Keep your own backup because clearing site data or storage pressure can remove local files. The INH reader needs an internet connection. The speaker toggles audio. The first tap starts the startup sound. The Start menu includes Shut down.

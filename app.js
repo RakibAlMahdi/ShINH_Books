@@ -72,7 +72,7 @@ function render(){
  $('offline').textContent=catalog.filter(b=>b.local||saved.has(b.id)).length+' saved offline'
  $('shelf').classList.toggle('rows',!!state.list)
  for(const id of ['list','grid'])$(id).classList.toggle('active',!!state.list===(id==='list'))
- $('shelf').innerHTML=items.map(b=>'<button class="tile" title="'+escapeText(b.title)+'" data-id="'+b.id+'">'+cover(b)+'<span class="name">'+escapeText(b.title)+'</span><span class="meta">'+(state.fav.includes(b.id)?'★  ':'')+(b.pages?b.pages+' pages  ·  '+(b.local||saved.has(b.id)?'Offline':'PDF'):'INH Editions ↗')+'</span></button>').join('')||'<p style="grid-column:1/-1">'+(term?'No matching titles.':view==='Offline'?'Choose Add books to store PDFs on this device.':view==='Owned'?'Use Add books to import your personal library ZIP.':view==='Favorites'?'Open a title and choose Add to favorites.':'No books here yet.')+'</p>'
+ $('shelf').innerHTML=items.map(b=>'<button class="tile" title="'+escapeText(b.title)+'" data-id="'+b.id+'">'+cover(b)+'<span class="name">'+escapeText(b.title)+'</span><span class="meta">'+(state.fav.includes(b.id)?'★  ':'')+(b.pages?b.pages+' pages  ·  '+(b.local||saved.has(b.id)?'Offline':'PDF'):'INH Editions ↗')+'</span></button>').join('')||'<p style="grid-column:1/-1">'+(term?'No matching titles.':view==='Offline'?'Open your private link or choose Unlock library in the Start menu.':view==='Owned'?'Use Unlock library in the Start menu to enter your private link.':view==='Favorites'?'Open a title and choose Add to favorites.':'No books here yet.')+'</p>'
  one('article').scrollTop=0
 }
 $('shelf').onclick=e=>{let el=e.target.closest('[data-id]');if(el)details(catalog.find(b=>b.id==el.dataset.id))}
@@ -179,9 +179,14 @@ function showLocal(row){
  if(!row.blob)delete b.file
  b.local=!!row.blob
  let idx=catalog.findIndex(x=>x.id===b.id)
- if(idx>=0)catalog[idx]=b;else catalog.push(b)
+ if(idx>=0){if(catalog[idx].file?.startsWith('blob:'))URL.revokeObjectURL(catalog[idx].file);catalog[idx]=b}else catalog.push(b)
 }
-database.then(db=>{let r=db.transaction('files').objectStore('files').getAll();r.onsuccess=()=>{r.result.forEach(showLocal);catalog.sort((a,b)=>(a.order??100)-(b.order??100));render()}}).catch(console.warn)
+const libraryReady=database.then(db=>new Promise((resolve,reject)=>{
+ const r=db.transaction('files').objectStore('files').getAll()
+ r.onerror=()=>reject(r.error)
+ r.onsuccess=()=>{r.result.forEach(showLocal);catalog.sort((a,b)=>(a.order??100)-(b.order??100));render();resolve()}
+}))
+libraryReady.catch(console.warn)
 $('files').onchange=async()=>{
  const chosen=Array.from($('files').files),link=target
  $('files').value=''
@@ -210,6 +215,19 @@ $('files').onchange=async()=>{
  if(/\.zip$/i.test(file.name)&&!link){
  const files=fflate.unzipSync(bytes,{filter:f=>f.name==='library.json'||/\.pdf$/i.test(f.name)&&!f.name.includes('__MACOSX')&&!f.name.split('/').pop().startsWith('._')&&f.originalSize<200000000})
  if(files['library.json']){
+  count+=await importLibrary(files)
+  continue
+ }
+ for(const name in files){await add(name,files[name]);delete files[name]}
+ }else await add(file.name,bytes)
+ }catch(e){failed++}
+ }
+ go('All books')
+ popup('Import',count+' PDFs saved on this device. '+catalog.filter(b=>b.owned).length+' owned titles. '+(failed?failed+' files could not be imported.':''))
+}
+
+async function importLibrary(files){
+  await libraryReady
   const entries=JSON.parse(fflate.strFromU8(files['library.json']))
   const rows=[]
   for(const [order,item] of entries.entries()){
@@ -218,7 +236,7 @@ $('files').onchange=async()=>{
    const data=files[item.file]
    if(item.file&&(!data||data.length!==item.size||fflate.strFromU8(data.slice(0,4))!=='%PDF'))throw Error('Missing or invalid PDF')
    const blob=data?new Blob([data],{type:'application/pdf'}):null
-   const row={order,id:item.id,title:item.title,category:String(item.category),owned:item.owned===true,cover:'covers/'+item.id+'.webp',inh:original?.inh,note:String(item.note||''),source:['INH Editions','ImranHosein.org','Internet Archive'].includes(item.source)?item.source:'My uploads',pages:Number(item.pages)||0,size:blob?.size,blob}
+   const row={order:Number.isInteger(item.rank)?item.rank:order,id:item.id,title:item.title,category:String(item.category),owned:item.owned===true,cover:'covers/'+item.id+'.webp',inh:original?.inh,note:String(item.note||''),source:['INH Editions','ImranHosein.org','Internet Archive'].includes(item.source)?item.source:'My uploads',pages:Number(item.pages)||0,size:blob?.size,blob}
    if(typeof item.url==='string'&&/^https:\/\/(imranhosein\.org|archive\.org)\//.test(item.url))row.url=new URL(item.url).href
    if(item.source==='INH Editions'&&Array.isArray(item.sections)&&blob){
     row.edition=true
@@ -233,13 +251,6 @@ $('files').onchange=async()=>{
   if(!studyPrefs.name&&typeof entries[0]?.profile==='string'&&entries[0].profile.length<=45){
    studyPrefs.name=entries[0].profile.trim();prefs()
   }
-  persist();rows.forEach(showLocal);catalog.sort((a,b)=>(a.order??100)-(b.order??100));count+=rows.filter(r=>r.blob).length
-  continue
- }
- for(const name in files){await add(name,files[name]);delete files[name]}
- }else await add(file.name,bytes)
- }catch(e){failed++}
- }
- go('All books')
- popup('Import',count+' PDFs saved on this device. '+catalog.filter(b=>b.owned).length+' owned titles. '+(failed?failed+' files could not be imported.':''))
+  persist();rows.forEach(showLocal);catalog.sort((a,b)=>(a.order??100)-(b.order??100));render()
+  return rows.filter(r=>r.blob).length
 }
